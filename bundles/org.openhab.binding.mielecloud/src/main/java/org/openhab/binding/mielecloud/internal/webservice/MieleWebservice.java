@@ -82,8 +82,6 @@ public interface MieleWebservice extends AutoCloseable {
      * @throws AuthorizationFailedException if the authorization against the webservice failed.
      * @throws TooManyRequestsException if too many requests have been made against the webservice recently.
      */
-    void fetchFillingLevels();
-
 
     void setFetchActionsPolicy(Predicate<String> policy);
 
