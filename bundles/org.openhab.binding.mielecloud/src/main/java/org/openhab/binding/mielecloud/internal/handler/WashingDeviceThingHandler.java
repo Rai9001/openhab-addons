@@ -67,22 +67,18 @@ public class WashingDeviceThingHandler extends AbstractMieleThingHandler {
         }
         super.dispose();
     }
-
-    private void pollFillingLevels() {
+    
+        private void pollFillingLevels() {
         try {
             getWebservice().fetchFillingLevels(getDeviceId()).ifPresent(levels -> {
                 Integer twindos1 = levels.getTwindos1();
                 if (twindos1 != null && twindos1 >= 0) {
                     updateState(channel(TWINDOS_1_LEVEL), new QuantityType<>(twindos1, Units.PERCENT));
-                } else {
-                    updateState(channel(TWINDOS_1_LEVEL), UnDefType.UNDEF);
                 }
 
                 Integer twindos2 = levels.getTwindos2();
                 if (twindos2 != null && twindos2 >= 0) {
                     updateState(channel(TWINDOS_2_LEVEL), new QuantityType<>(twindos2, Units.PERCENT));
-                } else {
-                    updateState(channel(TWINDOS_2_LEVEL), UnDefType.UNDEF);
                 }
             });
         } catch (Exception e) {
