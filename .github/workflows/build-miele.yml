@@ -15,7 +15,7 @@ jobs:
           distribution: 'temurin'
           cache: maven
       - name: Build Miele Cloud Binding
-        run: mvn -f bundles/org.openhab.binding.mielecloud/pom.xml clean package -DskipChecks
+        run: mvn -f bundles/org.openhab.binding.mielecloud/pom.xml spotless:apply clean package -DskipChecks
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
