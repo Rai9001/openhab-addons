@@ -1,0 +1,23 @@
+name: Build Miele Binding
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+      - name: Build Miele Cloud Binding
+        run: mvn -f bundles/org.openhab.binding.mielecloud/pom.xml clean package -DskipChecks
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: mielecloud-binding
+          path: bundles/org.openhab.binding.mielecloud/target/org.openhab.binding.mielecloud-*.jar
