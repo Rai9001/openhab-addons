@@ -14,6 +14,7 @@ package org.openhab.binding.mielecloud.internal.handler;
 
 import static org.openhab.binding.mielecloud.internal.MieleCloudBindingConstants.Channels.*;
 
+import java.util.Objects;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -25,7 +26,7 @@ import org.openhab.binding.mielecloud.internal.handler.channel.TransitionChannel
 import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.library.unit.Units;
 import org.openhab.core.thing.Thing;
-import org.openhab.core.types.UnDefType;
+import org.openhab.core.types.State;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -42,6 +43,8 @@ public class WashingDeviceThingHandler extends AbstractMieleThingHandler {
     private final Logger logger = LoggerFactory.getLogger(WashingDeviceThingHandler.class);
     @Nullable
     private ScheduledFuture<?> fillingLevelsPollingJob;
+    @Nullable
+    private State lastOperationState;
 
     /**
      * Creates a new {@link WashingDeviceThingHandler}.
@@ -67,8 +70,8 @@ public class WashingDeviceThingHandler extends AbstractMieleThingHandler {
         }
         super.dispose();
     }
-    
-        private void pollFillingLevels() {
+
+    private void pollFillingLevels() {
         try {
             getWebservice().fetchFillingLevels(getDeviceId()).ifPresent(levels -> {
                 Integer twindos1 = levels.getTwindos1();
@@ -88,6 +91,12 @@ public class WashingDeviceThingHandler extends AbstractMieleThingHandler {
 
     @Override
     protected void updateDeviceState(DeviceChannelState device) {
+        State currentOperationState = device.getOperationStateRaw();
+        if (!Objects.equals(lastOperationState, currentOperationState)) {
+            lastOperationState = currentOperationState;
+            scheduler.schedule(this::pollFillingLevels, 10, TimeUnit.SECONDS);
+        }
+
         updateState(channel(SPINNING_SPEED), device.getSpinningSpeed());
         updateState(channel(SPINNING_SPEED_RAW), device.getSpinningSpeedRaw());
         updateState(channel(PROGRAM_ACTIVE), device.getProgramActive());
@@ -95,7 +104,7 @@ public class WashingDeviceThingHandler extends AbstractMieleThingHandler {
         updateState(channel(PROGRAM_PHASE), device.getProgramPhase());
         updateState(channel(PROGRAM_PHASE_RAW), device.getProgramPhaseRaw());
         updateState(channel(OPERATION_STATE), device.getOperationState());
-        updateState(channel(OPERATION_STATE_RAW), device.getOperationStateRaw());
+        updateState(channel(OPERATION_STATE_RAW), currentOperationState);
         updateState(channel(PROGRAM_START_STOP), device.getProgramStartStop());
         updateState(channel(DELAYED_START_TIME), device.getDelayedStartTime());
         updateState(channel(PROGRAM_ELAPSED_TIME), device.getProgramElapsedTime());
@@ -115,6 +124,7 @@ public class WashingDeviceThingHandler extends AbstractMieleThingHandler {
         updateState(channel(PROGRAM_PROGRESS), transition.getProgramProgress());
         if (transition.hasFinishedChanged()) {
             updateState(channel(FINISH_STATE), transition.getFinishState());
+            scheduler.schedule(this::pollFillingLevels, 10, TimeUnit.SECONDS);
         }
     }
 
