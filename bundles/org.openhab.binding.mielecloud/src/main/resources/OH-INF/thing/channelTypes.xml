@@ -566,4 +566,13 @@
 		</tags>
 		<state readOnly="true"/>
 	</channel-type>
+
+	<channel-type id="filling-level">
+    	<item-type>Number:Dimensionless</item-type>
+    	<label>TwinDos Filling Level</label>
+    	<description>Remaining detergent level in percent</description>
+    	<category>Flow</category>
+    	<state readOnly="true" pattern="%d %%" min="0" max="100" />
+	</channel-type>
+
 </thing:thing-descriptions>

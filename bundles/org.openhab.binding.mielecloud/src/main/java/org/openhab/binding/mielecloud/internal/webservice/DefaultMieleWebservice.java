@@ -62,6 +62,10 @@ import org.slf4j.LoggerFactory;
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 
+import java.lang.reflect.Type;
+import org.openhab.binding.mielecloud.internal.webservice.api.json.FillingLevels;
+import com.google.gson.reflect.TypeToken;
+
 /**
  * Default implementation of the {@link MieleWebservice}.
  *
@@ -74,6 +78,7 @@ public final class DefaultMieleWebservice implements MieleWebservice, SseListene
     public static final String THIRD_PARTY_ENDPOINTS_BASENAME = SERVER_ADDRESS + "/thirdparty";
     private static final String ENDPOINT_DEVICES = SERVER_ADDRESS + "/v1/devices/";
     private static final String ENDPOINT_ACTIONS = ENDPOINT_DEVICES + "%s" + "/actions";
+    private static final String ENDPOINT_FILLING_LEVELS = ENDPOINT_DEVICES + "fillingLevels";
     private static final String ENDPOINT_LOGOUT = THIRD_PARTY_ENDPOINTS_BASENAME + "/logout";
     private static final String ENDPOINT_ALL_SSE_EVENTS = ENDPOINT_DEVICES + "all/events";
 
@@ -521,6 +526,48 @@ public final class DefaultMieleWebservice implements MieleWebservice, SseListene
             logger.debug("Not fetching the actions of Miele device {}: {}", deviceId, e.getMessage());
         }
     }
+
+        @Override
+    public Optional<FillingLevels> fetchFillingLevels(String deviceId) {
+        try {
+            return retryStrategy.performRetryableOperation(() -> getFillingLevels(deviceId),
+                    e -> logger.debug("Cannot poll filling levels, retrying: {}", e.getMessage()));
+        } catch (RequestBudgetExhaustedException e) {
+            logger.debug("Not fetching filling levels of Miele device {}: {}", deviceId, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private Optional<FillingLevels> getFillingLevels(String deviceId) {
+        Optional<String> accessToken = this.accessToken;
+        if (accessToken.isEmpty()) {
+            throw new MieleWebserviceException("Missing access token.", ConnectionError.AUTHORIZATION_FAILED);
+        }
+
+        if (!requestBudget.tryAcquireKeepingFree(SLOTS_RESERVED_FOR_COMMANDS)) {
+            throw new RequestBudgetExhaustedException(
+                    "The budget of REST requests is used up, next request possible in "
+                            + requestBudget.secondsUntilFreeKeeping(SLOTS_RESERVED_FOR_COMMANDS) + " s.");
+        }
+
+        try {
+            logger.debug("Fetch filling levels for Miele device {}", deviceId);
+            Request request = requestFactory.createGetRequest(ENDPOINT_FILLING_LEVELS, accessToken.get());
+            ContentResponse response = sendRequest(request);
+            checkResponse(response);
+            Type mapType = new TypeToken<Map<String, FillingLevels>>() {
+            }.getType();
+            Map<String, FillingLevels> levelsMap = GSON.fromJson(response.getContentAsString(), mapType);
+            if (levelsMap == null) {
+                return Optional.empty();
+            }
+            return Optional.ofNullable(levelsMap.get(deviceId));
+        } catch (JsonSyntaxException e) {
+            throw new MieleWebserviceTransientException("Failed to parse filling levels response.", e,
+                    ConnectionError.RESPONSE_MALFORMED);
+        }
+    }
+
 
     @Override
     public void setFetchActionsPolicy(Predicate<String> policy) {

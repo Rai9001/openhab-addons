@@ -235,6 +235,8 @@ public final class MieleCloudBindingConstants {
         public static final String WATER_CONSUMPTION_CURRENT = "water_consumption_current";
         public static final String ENERGY_CONSUMPTION_CURRENT = "energy_consumption_current";
         public static final String BATTERY_LEVEL = "battery_level";
+        public static final String TWINDOS_1_LEVEL = "twindos_1_level";
+        public static final String TWINDOS_2_LEVEL = "twindos_2_level";
     }
 
     /**

@@ -20,6 +20,8 @@ import org.openhab.binding.mielecloud.internal.webservice.exception.Authorizatio
 import org.openhab.binding.mielecloud.internal.webservice.exception.MieleWebserviceException;
 import org.openhab.binding.mielecloud.internal.webservice.exception.RequestBudgetExhaustedException;
 import org.openhab.binding.mielecloud.internal.webservice.exception.TooManyRequestsException;
+import java.util.Optional;
+import org.openhab.binding.mielecloud.internal.webservice.api.json.FillingLevels;
 
 /**
  * The {@link MieleWebservice} serves as an interface to the Miele REST API and wraps all calls to it.
@@ -59,6 +61,11 @@ public interface MieleWebservice extends AutoCloseable {
     void fetchActions(String deviceId);
 
     /**
+     * Fetches the filling levels for the device with the given {@code deviceId}.
+     */
+    Optional<FillingLevels> fetchFillingLevels(String deviceId);
+
+    /**
      * Sets the policy that decides per device where its actions come from. If the policy returns {@code true} for a
      * device, the actions announced via SSE are not published for it and its actions are fetched from the REST endpoint
      * (see
@@ -68,6 +75,16 @@ public interface MieleWebservice extends AutoCloseable {
      *
      * @param policy Takes a device ID and returns whether to fetch the actions of that device.
      */
+        /**
+     * Fetches the filling levels for all devices.
+     *
+     * @throws MieleWebserviceException if an error occurs during webservice requests or content parsing.
+     * @throws AuthorizationFailedException if the authorization against the webservice failed.
+     * @throws TooManyRequestsException if too many requests have been made against the webservice recently.
+     */
+    void fetchFillingLevels();
+
+
     void setFetchActionsPolicy(Predicate<String> policy);
 
     /**

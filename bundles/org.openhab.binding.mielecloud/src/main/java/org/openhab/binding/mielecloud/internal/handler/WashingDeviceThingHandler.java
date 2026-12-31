@@ -12,13 +12,24 @@
  */
 package org.openhab.binding.mielecloud.internal.handler;
 
+package org.openhab.binding.mielecloud.internal.handler;
+
 import static org.openhab.binding.mielecloud.internal.MieleCloudBindingConstants.Channels.*;
 
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.mielecloud.internal.handler.channel.ActionsChannelState;
 import org.openhab.binding.mielecloud.internal.handler.channel.DeviceChannelState;
 import org.openhab.binding.mielecloud.internal.handler.channel.TransitionChannelState;
+import org.openhab.core.library.types.QuantityType;
+import org.openhab.core.library.unit.Units;
 import org.openhab.core.thing.Thing;
+import org.openhab.core.types.UnDefType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * ThingHandler implementation for the Miele washing devices.
@@ -30,6 +41,10 @@ import org.openhab.core.thing.Thing;
  */
 @NonNullByDefault
 public class WashingDeviceThingHandler extends AbstractMieleThingHandler {
+    private final Logger logger = LoggerFactory.getLogger(WashingDeviceThingHandler.class);
+    @Nullable
+    private ScheduledFuture<?> fillingLevelsPollingJob;
+
     /**
      * Creates a new {@link WashingDeviceThingHandler}.
      *
@@ -37,6 +52,44 @@ public class WashingDeviceThingHandler extends AbstractMieleThingHandler {
      */
     public WashingDeviceThingHandler(Thing thing) {
         super(thing);
+    }
+
+    @Override
+    public void initialize() {
+        super.initialize();
+        fillingLevelsPollingJob = scheduler.scheduleWithFixedDelay(this::pollFillingLevels, 15, 1800, TimeUnit.SECONDS);
+    }
+
+    @Override
+    public void dispose() {
+        ScheduledFuture<?> job = fillingLevelsPollingJob;
+        if (job != null) {
+            job.cancel(true);
+            fillingLevelsPollingJob = null;
+        }
+        super.dispose();
+    }
+
+    private void pollFillingLevels() {
+        try {
+            getWebservice().fetchFillingLevels(getDeviceId()).ifPresent(levels -> {
+                Integer twindos1 = levels.getTwindos1();
+                if (twindos1 != null && twindos1 >= 0) {
+                    updateState(channel(TWINDOS_1_LEVEL), new QuantityType<>(twindos1, Units.PERCENT));
+                } else {
+                    updateState(channel(TWINDOS_1_LEVEL), UnDefType.UNDEF);
+                }
+
+                Integer twindos2 = levels.getTwindos2();
+                if (twindos2 != null && twindos2 >= 0) {
+                    updateState(channel(TWINDOS_2_LEVEL), new QuantityType<>(twindos2, Units.PERCENT));
+                } else {
+                    updateState(channel(TWINDOS_2_LEVEL), UnDefType.UNDEF);
+                }
+            });
+        } catch (Exception e) {
+            logger.debug("Failed to poll filling levels for device {}: {}", getDeviceId(), e.getMessage());
+        }
     }
 
     @Override
