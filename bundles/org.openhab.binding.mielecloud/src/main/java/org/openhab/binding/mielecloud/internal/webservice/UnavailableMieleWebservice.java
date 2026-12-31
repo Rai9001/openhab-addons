@@ -12,17 +12,14 @@
  */
 package org.openhab.binding.mielecloud.internal.webservice;
 
+import java.util.Optional;
 import java.util.function.Predicate;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.openhab.binding.mielecloud.internal.webservice.api.json.FillingLevels;
 import org.openhab.binding.mielecloud.internal.webservice.api.json.ProcessAction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import java.util.Optional;
-import org.openhab.binding.mielecloud.internal.webservice.api.json.FillingLevels;
-
-import java.util.Optional;
-import org.openhab.binding.mielecloud.internal.webservice.api.json.FillingLevels;
 
 /**
  * Implementation of {@link MieleWebservice} that serves as a replacement when no webservice is available.
@@ -66,7 +63,7 @@ public final class UnavailableMieleWebservice implements MieleWebservice {
 
     @Override
     public Optional<FillingLevels> fetchFillingLevels(String deviceId) {
-    return Optional.empty();
+        return Optional.empty();
     }
 
     @Override
@@ -131,10 +128,5 @@ public final class UnavailableMieleWebservice implements MieleWebservice {
 
     @Override
     public void close() throws Exception {
-    }
-
-    @Override
-    public Optional<FillingLevels> fetchFillingLevels(String deviceId) {
-        return Optional.empty();
     }
 }
