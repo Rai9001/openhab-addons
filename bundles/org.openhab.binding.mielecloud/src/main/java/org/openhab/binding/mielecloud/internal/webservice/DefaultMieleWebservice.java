@@ -527,11 +527,13 @@ public final class DefaultMieleWebservice implements MieleWebservice, SseListene
         }
     }
 
-        @Override
+    @Override
     public Optional<FillingLevels> fetchFillingLevels(String deviceId) {
         try {
-            return retryStrategy.performRetryableOperation(() -> getFillingLevels(deviceId),
-                    e -> logger.debug("Cannot poll filling levels, retrying: {}", e.getMessage()));
+            return Objects.requireNonNullElse(
+                    retryStrategy.performRetryableOperation(() -> getFillingLevels(deviceId),
+                            e -> logger.debug("Cannot poll filling levels, retrying: {}", e.getMessage())),
+                    Optional.empty());
         } catch (RequestBudgetExhaustedException e) {
             logger.debug("Not fetching filling levels of Miele device {}: {}", deviceId, e.getMessage());
             return Optional.empty();
