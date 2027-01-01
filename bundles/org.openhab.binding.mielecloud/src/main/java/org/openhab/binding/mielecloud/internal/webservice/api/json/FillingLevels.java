@@ -15,6 +15,8 @@ package org.openhab.binding.mielecloud.internal.webservice.api.json;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
+import com.google.gson.annotations.SerializedName;
+
 /**
  * JSON DTO representing the filling levels of a Miele device.
  *
@@ -23,8 +25,11 @@ import org.eclipse.jdt.annotation.Nullable;
 @NonNullByDefault
 public class FillingLevels {
     @Nullable
+    @SerializedName("twinDosContainer1FillingLevel")
     private Integer twindos1;
+
     @Nullable
+    @SerializedName("twinDosContainer2FillingLevel")
     private Integer twindos2;
 
     @Nullable
