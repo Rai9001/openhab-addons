@@ -78,7 +78,7 @@ public final class DefaultMieleWebservice implements MieleWebservice, SseListene
     public static final String THIRD_PARTY_ENDPOINTS_BASENAME = SERVER_ADDRESS + "/thirdparty";
     private static final String ENDPOINT_DEVICES = SERVER_ADDRESS + "/v1/devices/";
     private static final String ENDPOINT_ACTIONS = ENDPOINT_DEVICES + "%s" + "/actions";
-    private static final String ENDPOINT_FILLING_LEVELS = ENDPOINT_DEVICES + "fillingLevels";
+    private static final String ENDPOINT_FILLING_LEVELS = ENDPOINT_DEVICES + "%s" + "/fillingLevels";
     private static final String ENDPOINT_LOGOUT = THIRD_PARTY_ENDPOINTS_BASENAME + "/logout";
     private static final String ENDPOINT_ALL_SSE_EVENTS = ENDPOINT_DEVICES + "all/events";
 
@@ -554,22 +554,17 @@ public final class DefaultMieleWebservice implements MieleWebservice, SseListene
 
         try {
             logger.debug("Fetch filling levels for Miele device {}", deviceId);
-            Request request = requestFactory.createGetRequest(ENDPOINT_FILLING_LEVELS, accessToken.get());
+            Request request = requestFactory.createGetRequest(String.format(ENDPOINT_FILLING_LEVELS, deviceId),
+                 accessToken.get());
             ContentResponse response = sendRequest(request);
             checkResponse(response);
-            Type mapType = new TypeToken<Map<String, FillingLevels>>() {
-            }.getType();
-            Map<String, FillingLevels> levelsMap = GSON.fromJson(response.getContentAsString(), mapType);
-            if (levelsMap == null) {
-                return Optional.empty();
-            }
-            return Optional.ofNullable(levelsMap.get(deviceId));
+            FillingLevels levels = GSON.fromJson(response.getContentAsString(), FillingLevels.class);
+            return Optional.ofNullable(levels);
         } catch (JsonSyntaxException e) {
             throw new MieleWebserviceTransientException("Failed to parse filling levels response.", e,
-                    ConnectionError.RESPONSE_MALFORMED);
+                 ConnectionError.RESPONSE_MALFORMED);
         }
-    }
-
+     }
 
     @Override
     public void setFetchActionsPolicy(Predicate<String> policy) {
